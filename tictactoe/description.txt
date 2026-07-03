@@ -1,0 +1,52 @@
+API Desciption - TicTacToe
+---------------------------------
+
+Base URL: http://<host>:<port>/tictactoe
+
+--------------------------------
+
+Endpoint: POST /game
+
+----------------
+
+There is a single endpoint.
+
+Content-Type: text/plain
+
+--------------------------------
+
+Case 1: Start a new game
+Request body: NEW
+
+Response body: CONTINUE;0,0,0,0,0,0,0,0,0
+
+The board is comma-separated list of 9 values (row-major order, left to right, top to bottom).
+0 is empty cell, 1 is human's mark, 2 is computer's mark
+
+-----------------------------------
+Case 2: Submit a move
+
+Request body format: <currentBoardString>;<move>
+ 
+Where <currentBoardString> is the 9-value comma-separated board the
+client currently holds, and <move> is an integer 1-9 (the cell the
+human wants to play).
+
+Response body format: <status>;<newBoardString>
+ 
+<status> is one of:
+    CONTINUE       - move applied, it's the human's turn again
+    INVALID_MOVE   - move was out of range [1-9], board unchanged
+    CELL_OCCUPIED  - cell was already taken, board unchanged
+    HUMAN_WON      - the human's move just won the game
+    COMPUTER_WON   - the computer's move just won the game
+    DRAW           - the board is full, no winner
+
+Example responses:
+    CONTINUE;0,0,0,0,1,0,0,0,2
+    INVALID_MOVE;0,0,0,0,1,0,0,0,2
+    CELL_OCCUPIED;0,0,0,0,1,0,0,0,2
+    HUMAN_WON;1,1,1,0,2,0,0,0,2
+    DRAW;1,2,1,1,2,2,2,1,1
+
+-----------------------

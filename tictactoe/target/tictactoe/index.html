@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe HTTP Game</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        #status {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #007bff;
+            height: 24px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 8px;
+            background-color: #ccc;
+            padding: 8px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .cell {
+            width: 100px;
+            height: 100px;
+            background-color: #fff;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .cell:hover {
+            background-color: #e9ecef;
+        }
+
+        .cell.occupied {
+            cursor: not-allowed;
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Hello!</h1>
+    <div id="status">Initializing...</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-move="1"></div>
+        <div class="cell" data-move="2"></div>
+        <div class="cell" data-move="3"></div>
+        <div class="cell" data-move="4"></div>
+        <div class="cell" data-move="5"></div>
+        <div class="cell" data-move="6"></div>
+        <div class="cell" data-move="7"></div>
+        <div class="cell" data-move="8"></div>
+        <div class="cell" data-move="9"></div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-reset">New Game</button>
+    </div>
+
+    <script>
+        const SERVER_URL = 'http://localhost:8080/tictactoe/game';
+        
+        let currentBoardString = ""; 
+        let isGameActive = true;
+
+        const statusElement = document.getElementById('status');
+        const boardElement = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const resetBtn = document.getElementById('btn-reset');
+
+        async function sendServerRequest(message) {
+            try {
+                const response = await fetch(SERVER_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain'
+                    },
+                    body: message
+                });
+                return await response.text();
+            } catch (error) {
+                console.error("Error communicating with server:", error);
+                statusElement.innerText = "Error communicating with server!";
+                return null;
+            }
+        }
+
+        async function startNewGame() {
+            const responseText = await sendServerRequest("NEW");
+            
+            if (responseText) {
+                const sepIndex = responseText.indexOf(';');
+                currentBoardString = responseText.substring(sepIndex + 1);
+                
+                isGameActive = true;
+                statusElement.innerText = "Player#1's turn"; 
+                renderBoard(currentBoardString);
+            }
+        }
+
+    
+        async function handleCellClick(e) {
+            if (!isGameActive) return;
+
+            const cell = e.target;
+            const move = cell.getAttribute('data-move');
+
+            const requestMessage = `${currentBoardString};${move}`;
+            const responseText = await sendServerRequest(requestMessage);
+
+            if (!responseText) return;
+
+            const sepIndex = responseText.indexOf(';');
+            const status = responseText.substring(0, sepIndex);
+            currentBoardString = responseText.substring(sepIndex + 1);
+
+            renderBoard(currentBoardString);
+
+            if (status === "INVALID_MOVE") {
+                statusElement.innerText = "Please, input a valid number [1-9]";
+            } else if (status === "CELL_OCCUPIED") {
+                statusElement.innerText = "The cell is occupied!";
+            } else if (status === "HUMAN_WON") {
+                statusElement.innerText = "Player#1 won!";
+                isGameActive = false;
+            } else if (status === "COMPUTER_WON") {
+                statusElement.innerText = "Player#2 won!";
+                isGameActive = false;
+            } else if (status === "DRAW") {
+                statusElement.innerText = "It is a draw!";
+                isGameActive = false;
+            } else {
+                statusElement.innerText = "Player#1's turn";
+            }
+        }
+
+        function renderBoard(boardString) {
+            const value= boardString.split(',');
+            for (let i = 0; i < 9; i++) {
+               const val = value[i] ? value[i].trim() : '0';
+               if (val =="0" || val=="-" || val=="") {
+                   cells[i].innerText = "";
+                   cells[i].classList.remove('occupied');
+               } else if (val == "1") {
+                   cells[i].innerText = "X";
+                   cells[i].classList.add('occupied');
+               } else if (val == "2") {
+                   cells[i].innerText = "O";
+                   cells[i].classList.add('occupied');
+               } else {
+                   cells[i].innerText = val;
+                   cells[i].classList.remove('occupied');
+               }
+            }
+        }
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+        resetBtn.addEventListener('click', startNewGame);
+
+        startNewGame();
+    </script>
+</body>
+</html>
